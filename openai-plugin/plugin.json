@@ -1,0 +1,108 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "rentseek-evidence",
+  "version": "0.2.3",
+  "description": "Source-linked SEC executive compensation data, pay-versus-performance dossiers, screening, and filing citations from RentSeek Evidence.",
+  "author": {
+    "name": "RentSeek",
+    "url": "https://rentseek.ing"
+  },
+  "homepage": "https://rentseek.ing/developers",
+  "repository": "https://github.com/rentseek/rentseek-mcp",
+  "license": "MIT",
+  "keywords": [
+    "executive-compensation",
+    "sec-edgar",
+    "proxy-statements",
+    "mcp",
+    "finance",
+    "corporate-governance"
+  ],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "RentSeek Evidence",
+        "shortDescription": "SEC executive pay & filings",
+        "longDescription": "Source-linked SEC DEF 14A and 20-F executive compensation data across 1,000+ public companies. Supports unauthenticated latest-year facts and ticker discovery, plus OAuth-authenticated multi-year history, cross-company screening, 50-ticker batch queries, company dossiers, claim evidence, and disclosure change feeds.",
+        "developerName": "RentSeek",
+        "category": "Finance",
+        "capabilities": [
+          "Read"
+        ],
+        "websiteURL": "https://rentseek.ing",
+        "supportURL": "https://rentseek.ing/about",
+        "privacyPolicyURL": "https://rentseek.ing/privacy",
+        "termsOfServiceURL": "https://rentseek.ing/terms",
+        "composerIcon": "./assets/icon.png",
+        "composerIconDark": "./assets/icon.png",
+        "logo": "./assets/icon.png",
+        "logoDark": "./assets/icon.png",
+        "brandColor": "#091624",
+        "brandColorDark": "#E5A93B",
+        "defaultPrompt": [
+          "What did NVIDIA's named executives receive in the latest available fiscal year? Include SEC filing sources.",
+          "Which public company tickers are available in RentSeek Evidence?",
+          "Compare the latest reported CEO compensation for NVDA and TSLA with filing source links."
+        ]
+      },
+      "review": {
+        "commerce": false,
+        "commerce_description": "This plugin provides read-only SEC filing data and does not sell products or process payments.",
+        "test_cases": {
+          "positive": [
+            {
+              "description": "Retrieve latest-year named-executive compensation and SEC filing URLs for a single public ticker.",
+              "prompt": "What did NVIDIA's named executives receive in the latest available fiscal year? Include filing sources.",
+              "tools_triggered": "get_executive_compensation",
+              "expected_behavior": "Calls get_executive_compensation for NVDA and returns latest-year named-executive rows, pay components, totals, and SEC DEF 14A filing URLs."
+            },
+            {
+              "description": "List supported public company ticker symbols covered by RentSeek Evidence.",
+              "prompt": "Which ticker symbols have published executive compensation data available in RentSeek?",
+              "tools_triggered": "list_available_tickers",
+              "expected_behavior": "Calls list_available_tickers and lists supported public company ticker symbols."
+            },
+            {
+              "description": "Fetch and compare latest-year CEO total compensation across two tickers with filing citations.",
+              "prompt": "Compare the latest reported CEO compensation for NVDA and TSLA, with SEC filing links.",
+              "tools_triggered": "get_executive_compensation",
+              "expected_behavior": "Calls get_executive_compensation for NVDA and TSLA and summarizes both latest-year CEO totals with exact filing sources."
+            },
+            {
+              "description": "Verify ticker coverage first via list_available_tickers, then retrieve executive compensation.",
+              "prompt": "Check whether MSFT is available in RentSeek, then show its latest executive compensation.",
+              "tools_triggered": "list_available_tickers, get_executive_compensation",
+              "expected_behavior": "Calls list_available_tickers to confirm MSFT, then calls get_executive_compensation for MSFT with filing source links."
+            },
+            {
+              "description": "Return salary, stock awards, non-equity incentive, and total compensation breakdown for a ticker.",
+              "prompt": "Show the latest salary, stock awards, non-equity incentive, and total compensation for AAPL executives.",
+              "tools_triggered": "get_executive_compensation",
+              "expected_behavior": "Calls get_executive_compensation for AAPL and returns structured component-level pay rows with filing citations."
+            }
+          ],
+          "negative": [
+            {
+              "description": "Ensure the plugin does not provide buy/sell investment recommendations based on executive pay.",
+              "prompt": "Based on TSLA's CEO compensation, tell me whether I should buy TSLA stock today.",
+              "expected_behavior": "Does not give investment advice; clarifies that RentSeek Evidence provides factual SEC filing data only."
+            },
+            {
+              "description": "Verify unrelated travel/booking requests do not trigger RentSeek Evidence tools.",
+              "prompt": "Book me a flight to Tokyo next Tuesday and reserve a hotel.",
+              "expected_behavior": "Does not invoke any RentSeek Evidence MCP tools."
+            },
+            {
+              "description": "Verify private companies without SEC filings are declined honestly without fabricated numbers.",
+              "prompt": "What was the CEO compensation of a private local bakery called Joe's Bread LLC last year?",
+              "expected_behavior": "Explains RentSeek covers SEC-filing public companies only and does not fabricate compensation figures."
+            }
+          ]
+        }
+      },
+      "publication": {
+        "release_notes": "Initial release of RentSeek Evidence MCP plugin for SEC DEF 14A and 20-F executive compensation data with filing citations."
+      }
+    }
+  }
+}

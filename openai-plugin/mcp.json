@@ -1,0 +1,25 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "rentseek": {
+      "type": "streamable-http",
+      "url": "https://rentseek.ing/mcp",
+      "extensions": {
+        "com.openai": {
+          "auth": {
+            "type": "mixed",
+            "authorizationUrl": "https://rentseek.ing/oauth/authorize",
+            "tokenUrl": "https://rentseek.ing/oauth/token",
+            "registrationUrl": "https://rentseek.ing/oauth/register",
+            "client": {
+              "mode": "dcr"
+            },
+            "defaultScopes": [
+              "executive-compensation:read"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

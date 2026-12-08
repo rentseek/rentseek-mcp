@@ -37,6 +37,7 @@
     "LICENSE"
   ],
   "scripts": {
-    "test": "node --test --test-concurrency=1 cli/rentseek-mcp.test.mjs scripts/validate-manifests.test.mjs"
+    "test": "node --test --test-concurrency=1 cli/rentseek-mcp.test.mjs scripts/validate-manifests.test.mjs",
+    "package:openai": "node scripts/build-openai-plugin.mjs"
   }
 }

@@ -271,3 +271,124 @@ test("Portable SKILL.md, glama.json, package.json, and ChatGPT submission bundle
     }
   }
 });
+
+function validateOpenAiPortalBundle(pluginDoc, mcpDoc) {
+  if (!validateAgentPluginManifest(pluginDoc)) return false;
+  const iface = pluginDoc.extensions?.["com.openai"]?.interface;
+  const review = pluginDoc.extensions?.["com.openai"]?.review;
+  const auth = mcpDoc?.mcpServers?.rentseek?.extensions?.["com.openai"]?.auth;
+  if (!iface || !review || !auth) return false;
+  if (
+    typeof iface.shortDescription !== "string" ||
+    iface.shortDescription.length === 0 ||
+    iface.shortDescription.length > 30
+  ) {
+    return false;
+  }
+  if (
+    typeof iface.longDescription !== "string" ||
+    /\bfree\b/i.test(iface.longDescription)
+  ) {
+    return false;
+  }
+  if (
+    auth.type !== "mixed" ||
+    auth.client?.mode !== "dcr" ||
+    typeof auth.authorizationUrl !== "string" ||
+    typeof auth.tokenUrl !== "string" ||
+    typeof auth.registrationUrl !== "string"
+  ) {
+    return false;
+  }
+  const positive = review.test_cases?.positive;
+  const negative = review.test_cases?.negative;
+  if (!Array.isArray(positive) || positive.length < 5) return false;
+  if (!Array.isArray(negative) || negative.length < 3) return false;
+  for (const tc of positive) {
+    const keys = Object.keys(tc).sort();
+    if (
+      keys.join(",") !== "description,expected_behavior,prompt,tools_triggered" ||
+      typeof tc.tools_triggered !== "string"
+    ) {
+      return false;
+    }
+  }
+  for (const tc of negative) {
+    const keys = Object.keys(tc).sort();
+    if (keys.join(",") !== "description,expected_behavior,prompt") {
+      return false;
+    }
+  }
+  return true;
+}
+
+test("OpenAI Developer Portal plugin manifests and packager satisfy portal rules with negative controls", () => {
+  const openaiDir = path.join(PKG_DIR, "openai-plugin");
+  const pluginDoc = readJson(path.join(openaiDir, "plugin.json"));
+  const mcpDoc = readJson(path.join(openaiDir, "mcp.json"));
+
+  assert.equal(validateOpenAiPortalBundle(pluginDoc, mcpDoc), true);
+  assert.equal(pluginDoc.version, "0.2.3");
+  assert.equal(mcpDoc.mcpServers.rentseek.url, "https://rentseek.ing/mcp");
+  assert.equal(
+    mcpDoc.mcpServers.rentseek.extensions["com.openai"].auth.registrationUrl,
+    "https://rentseek.ing/oauth/register"
+  );
+
+  // Negative controls: >30 char shortDescription, promotional "Free" wording, or missing registrationUrl must fail
+  assert.equal(
+    validateOpenAiPortalBundle(
+      {
+        ...pluginDoc,
+        extensions: {
+          "com.openai": {
+            ...pluginDoc.extensions["com.openai"],
+            interface: {
+              ...pluginDoc.extensions["com.openai"].interface,
+              shortDescription: "This description is way too long for OpenAI portal",
+            },
+          },
+        },
+      },
+      mcpDoc
+    ),
+    false
+  );
+  assert.equal(
+    validateOpenAiPortalBundle(
+      {
+        ...pluginDoc,
+        extensions: {
+          "com.openai": {
+            ...pluginDoc.extensions["com.openai"],
+            interface: {
+              ...pluginDoc.extensions["com.openai"].interface,
+              longDescription: "Free executive compensation lookup for everyone.",
+            },
+          },
+        },
+      },
+      mcpDoc
+    ),
+    false
+  );
+  assert.equal(
+    validateOpenAiPortalBundle(pluginDoc, {
+      ...mcpDoc,
+      mcpServers: {
+        rentseek: {
+          ...mcpDoc.mcpServers.rentseek,
+          extensions: {
+            "com.openai": {
+              auth: {
+                ...mcpDoc.mcpServers.rentseek.extensions["com.openai"].auth,
+                registrationUrl: undefined,
+              },
+            },
+          },
+        },
+      },
+    }),
+    false
+  );
+});
