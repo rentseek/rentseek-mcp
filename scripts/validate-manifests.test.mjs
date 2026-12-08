@@ -182,6 +182,31 @@ test("Anthropic Claude Code plugin manifest and .mcp.json satisfy claude.ai dire
   );
   assert.equal(claudeMcp.mcpServers.rentseek.type, "http");
   assert.equal(claudeMcp.mcpServers.rentseek.url, "https://rentseek.ing/mcp");
+
+  // Standalone claude-plugin/ subfolder for claude.ai/directory/manage/new/plugin
+  const claudeSubDir = path.join(PKG_DIR, "claude-plugin");
+  const subManifest = readJson(path.join(claudeSubDir, ".claude-plugin", "plugin.json"));
+  const subMcp = readJson(path.join(claudeSubDir, ".mcp.json"));
+  assert.equal(subManifest.name, "rentseek-evidence");
+  assert.equal(subManifest.privacyPolicyUrl, "https://rentseek.ing/privacy");
+  assert.equal(subManifest.network, undefined);
+  assert.ok(existsSync(path.join(claudeSubDir, subManifest.icon)));
+  assert.equal(existsSync(path.join(claudeSubDir, "cli")), false);
+  assert.equal(existsSync(path.join(claudeSubDir, "package.json")), false);
+  assert.equal(subMcp.mcpServers.rentseek.type, "http");
+  assert.equal(subMcp.mcpServers.rentseek.url, "https://rentseek.ing/mcp");
+  for (const rel of [
+    "README.md",
+    "skills/executive-compensation/SKILL.md",
+    ".mcp.json",
+  ]) {
+    const text = readFileSync(path.join(claudeSubDir, rel), "utf8");
+    assert.doesNotMatch(
+      text,
+      /\$RENTSEEK_API_KEY|\$\{?RENTSEEK_API_KEY\}?/,
+      `claude-plugin/${rel} must not reference credential env vars`
+    );
+  }
 });
 
 test("Google Gemini CLI extension and Antigravity manifests follow official transport specs", () => {
