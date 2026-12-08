@@ -21,7 +21,10 @@
   "extensions": {
     "com.openai": {
       "presentation": {
-        "displayName": "RentSeek Evidence"
+        "displayName": "RentSeek Evidence",
+        "shortDescription": "Source-linked SEC executive compensation data, dossiers, and filing citations.",
+        "logo": "./assets/icon.png",
+        "icon": "./assets/icon.png"
       }
     }
   }

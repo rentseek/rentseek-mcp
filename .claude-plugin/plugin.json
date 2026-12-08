@@ -9,7 +9,7 @@
   "homepage": "https://rentseek.ing/developers",
   "repository": "https://github.com/rentseek/rentseek-mcp",
   "privacyPolicyUrl": "https://rentseek.ing/privacy",
-  "icon": ".claude-plugin/icon.png",
+  "icon": "assets/icon.png",
   "license": "MIT",
   "keywords": [
     "executive-compensation",

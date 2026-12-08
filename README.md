@@ -1,4 +1,12 @@
+<p align="center">
+  <img src="assets/icon.png" alt="RentSeek Evidence" width="96" height="96" />
+</p>
+
 # RentSeek Evidence MCP & Agent Plugin
+
+[![npm version](https://img.shields.io/npm/v/rentseek-mcp)](https://www.npmjs.com/package/rentseek-mcp)
+[![MCP Registry](https://img.shields.io/badge/MCP_Registry-ing.rentseek%2Fevidence-243447)](https://registry.modelcontextprotocol.io/v0.1/servers?search=ing.rentseek%2Fevidence)
+[![License: MIT](https://img.shields.io/badge/License-MIT-C78A2C.svg)](LICENSE)
 
 Official remote MCP configuration, zero-dependency `stdio` bridge (`rentseek-mcp`), and portable Agent Skill for **[RentSeek Evidence](https://rentseek.ing/developers)** — source-linked executive compensation data from U.S. SEC filings.
 

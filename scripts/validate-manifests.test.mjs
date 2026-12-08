@@ -125,6 +125,15 @@ test("Agent Plugins 1.0.0 plugin.json and mcp.json pass schema validation with n
   const pluginJson = readJson(path.join(PKG_DIR, "plugin.json"));
   assert.equal(validateAgentPluginManifest(pluginJson), true);
   assert.equal(pluginJson.name, "rentseek-evidence");
+  const openaiPres = pluginJson.extensions?.["com.openai"]?.presentation;
+  assert.ok(openaiPres?.logo && existsSync(path.join(PKG_DIR, openaiPres.logo)));
+  assert.ok(openaiPres?.icon && existsSync(path.join(PKG_DIR, openaiPres.icon)));
+  const iconHeader = readFileSync(path.join(PKG_DIR, openaiPres.icon)).subarray(0, 8);
+  assert.deepEqual(
+    [...iconHeader],
+    [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a],
+    "expected plugin icon to be a valid PNG"
+  );
 
   // Negative controls: unknown keys and invalid slugs must fail
   assert.equal(
