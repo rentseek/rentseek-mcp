@@ -1,0 +1,42 @@
+{
+  "name": "rentseek-mcp",
+  "version": "0.2.0",
+  "description": "Zero-dependency MCP stdio-to-Streamable-HTTP bridge and multi-client plugin bundle for RentSeek Evidence (SEC executive compensation data).",
+  "mcpName": "ing.rentseek/evidence",
+  "license": "MIT",
+  "type": "module",
+  "homepage": "https://rentseek.ing/developers",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/rentseek/rentseek-mcp.git"
+  },
+  "bugs": {
+    "url": "https://github.com/rentseek/rentseek-mcp/issues"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "executive-compensation",
+    "sec-edgar",
+    "proxy-statements",
+    "finance",
+    "rentseek"
+  ],
+  "engines": {
+    "node": ">=18.18.0"
+  },
+  "bin": {
+    "rentseek-mcp": "./cli/rentseek-mcp.mjs"
+  },
+  "exports": {
+    ".": "./cli/rentseek-mcp.mjs"
+  },
+  "files": [
+    "cli/rentseek-mcp.mjs",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node --test --test-concurrency=1 cli/rentseek-mcp.test.mjs scripts/validate-manifests.test.mjs"
+  }
+}

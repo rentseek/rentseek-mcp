@@ -1,0 +1,28 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "rentseek-evidence",
+  "version": "0.2.0",
+  "description": "Source-linked SEC executive compensation data, pay-versus-performance dossiers, screening, and filing citations from RentSeek Evidence.",
+  "author": {
+    "name": "RentSeek",
+    "url": "https://rentseek.ing"
+  },
+  "homepage": "https://rentseek.ing/developers",
+  "repository": "https://github.com/rentseek/rentseek-mcp",
+  "license": "MIT",
+  "keywords": [
+    "executive-compensation",
+    "sec-edgar",
+    "proxy-statements",
+    "mcp",
+    "finance",
+    "corporate-governance"
+  ],
+  "extensions": {
+    "com.openai": {
+      "presentation": {
+        "displayName": "RentSeek Evidence"
+      }
+    }
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "name": "rentseek-evidence",
+  "version": "0.2.0",
+  "description": "Source-linked SEC executive compensation data, company dossiers, screening, and disclosure-change monitoring via RentSeek Evidence.",
+  "author": {
+    "name": "RentSeek",
+    "url": "https://rentseek.ing"
+  },
+  "homepage": "https://rentseek.ing/developers",
+  "repository": "https://github.com/rentseek/rentseek-mcp",
+  "privacyPolicyUrl": "https://rentseek.ing/privacy",
+  "icon": ".claude-plugin/icon.png",
+  "license": "MIT",
+  "keywords": [
+    "executive-compensation",
+    "sec-edgar",
+    "finance",
+    "mcp",
+    "corporate-governance"
+  ],
+  "network": {
+    "hosts": ["rentseek.ing"]
+  }
+}

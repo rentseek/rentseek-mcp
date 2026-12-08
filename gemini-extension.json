@@ -1,0 +1,19 @@
+{
+  "name": "rentseek-mcp",
+  "version": "0.2.0",
+  "description": "Source-linked SEC executive compensation data, pay-versus-performance dossiers, screening, and filing citations from RentSeek Evidence.",
+  "contextFileName": "GEMINI.md",
+  "mcpServers": {
+    "rentseek": {
+      "httpUrl": "https://rentseek.ing/mcp"
+    }
+  },
+  "settings": [
+    {
+      "name": "RentSeek API Key (Optional)",
+      "description": "Optional API key (rsk_live_...) from https://rentseek.ing/developers for metered history, dossiers, screening, and batch pulls. Omit to use free latest-FY access or interactive OAuth.",
+      "envVar": "RENTSEEK_API_KEY",
+      "sensitive": true
+    }
+  ]
+}

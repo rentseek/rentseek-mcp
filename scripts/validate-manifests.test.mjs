@@ -1,0 +1,239 @@
+import assert from "node:assert/strict";
+import { existsSync, readFileSync } from "node:fs";
+import path from "node:path";
+import test from "node:test";
+import { fileURLToPath } from "node:url";
+
+const PKG_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const REPO_ROOT = path.resolve(PKG_DIR, "..", "..");
+
+function readJson(filePath) {
+  return JSON.parse(readFileSync(filePath, "utf8"));
+}
+
+const AGENT_PLUGIN_ALLOWED_KEYS = new Set([
+  "$schema",
+  "name",
+  "version",
+  "description",
+  "author",
+  "homepage",
+  "repository",
+  "license",
+  "keywords",
+  "extensions",
+]);
+const AGENT_PLUGIN_NAME_RE = /^(?!.*(?:--|\.\.))[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?$/;
+
+function validateAgentPluginManifest(doc) {
+  if (!doc || typeof doc !== "object" || Array.isArray(doc)) {
+    return false;
+  }
+  if (doc.$schema !== "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json") {
+    return false;
+  }
+  if (
+    typeof doc.name !== "string" ||
+    doc.name.length < 1 ||
+    doc.name.length > 64 ||
+    !AGENT_PLUGIN_NAME_RE.test(doc.name)
+  ) {
+    return false;
+  }
+  for (const key of Object.keys(doc)) {
+    if (!AGENT_PLUGIN_ALLOWED_KEYS.has(key)) {
+      return false;
+    }
+  }
+  if (doc.author !== undefined) {
+    if (!doc.author || typeof doc.author !== "object" || Array.isArray(doc.author)) {
+      return false;
+    }
+    for (const key of Object.keys(doc.author)) {
+      if (
+        !["name", "email", "url"].includes(key) ||
+        typeof doc.author[key] !== "string"
+      ) {
+        return false;
+      }
+    }
+  }
+  return true;
+}
+
+function validateAgentMcpManifest(doc) {
+  if (!doc || typeof doc !== "object" || Array.isArray(doc)) {
+    return false;
+  }
+  const keys = Object.keys(doc);
+  if (keys.some((k) => k !== "$schema" && k !== "mcpServers")) {
+    return false;
+  }
+  if (doc.$schema !== "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json") {
+    return false;
+  }
+  if (
+    !doc.mcpServers ||
+    typeof doc.mcpServers !== "object" ||
+    Array.isArray(doc.mcpServers)
+  ) {
+    return false;
+  }
+  for (const server of Object.values(doc.mcpServers)) {
+    if (!server || typeof server !== "object" || Array.isArray(server)) {
+      return false;
+    }
+    if (server.type === "streamable-http" || server.type === "sse") {
+      if (typeof server.url !== "string" || server.url.length === 0) {
+        return false;
+      }
+      for (const k of Object.keys(server)) {
+        if (!["type", "url", "headers"].includes(k)) {
+          return false;
+        }
+      }
+    } else if (server.type === "stdio") {
+      if (typeof server.command !== "string" || server.command.length === 0) {
+        return false;
+      }
+      for (const k of Object.keys(server)) {
+        if (!["type", "command", "args", "env", "cwd"].includes(k)) {
+          return false;
+        }
+      }
+    } else {
+      return false;
+    }
+  }
+  return true;
+}
+
+function validateGlamaManifest(doc) {
+  if (!doc || typeof doc !== "object" || Array.isArray(doc)) {
+    return false;
+  }
+  if (!Array.isArray(doc.maintainers) || doc.maintainers.length === 0) {
+    return false;
+  }
+  if (doc.maintainers.some((m) => typeof m !== "string" || !m.trim())) {
+    return false;
+  }
+  return new Set(doc.maintainers).size === doc.maintainers.length;
+}
+
+test("Agent Plugins 1.0.0 plugin.json and mcp.json pass schema validation with negative controls", () => {
+  const pluginJson = readJson(path.join(PKG_DIR, "plugin.json"));
+  assert.equal(validateAgentPluginManifest(pluginJson), true);
+  assert.equal(pluginJson.name, "rentseek-evidence");
+
+  // Negative controls: unknown keys and invalid slugs must fail
+  assert.equal(
+    validateAgentPluginManifest({ ...pluginJson, mcpServers: "./mcp.json" }),
+    false
+  );
+  assert.equal(
+    validateAgentPluginManifest({ ...pluginJson, name: "Invalid--Name" }),
+    false
+  );
+
+  const mcpJson = readJson(path.join(PKG_DIR, "mcp.json"));
+  assert.equal(validateAgentMcpManifest(mcpJson), true);
+  assert.equal(mcpJson.mcpServers.rentseek.type, "streamable-http");
+  assert.equal(mcpJson.mcpServers.rentseek.url, "https://rentseek.ing/mcp");
+
+  // Negative control: non-spec transport "http" rejected by Agent Plugins 1.0.0 schema
+  assert.equal(
+    validateAgentMcpManifest({
+      ...mcpJson,
+      mcpServers: {
+        rentseek: { type: "http", url: "https://rentseek.ing/mcp" },
+      },
+    }),
+    false
+  );
+});
+
+test("Anthropic Claude Code plugin manifest and .mcp.json satisfy claude.ai directory checks", () => {
+  const claudeManifest = readJson(path.join(PKG_DIR, ".claude-plugin", "plugin.json"));
+  const claudeMcp = readJson(path.join(PKG_DIR, ".mcp.json"));
+
+  assert.equal(claudeManifest.name, "rentseek-evidence");
+  assert.equal(claudeManifest.privacyPolicyUrl, "https://rentseek.ing/privacy");
+  assert.ok(Array.isArray(claudeManifest.network?.hosts));
+  assert.ok(claudeManifest.network.hosts.includes("rentseek.ing"));
+  assert.ok(
+    existsSync(path.join(PKG_DIR, claudeManifest.icon)),
+    "expected Claude plugin icon file to exist"
+  );
+  // claude.ai refuses plugins containing a bin/ directory
+  assert.equal(
+    existsSync(path.join(PKG_DIR, "bin")),
+    false,
+    "must not contain a bin/ directory (rejected by claude.ai plugin directory)"
+  );
+  assert.equal(claudeMcp.mcpServers.rentseek.type, "http");
+  assert.equal(claudeMcp.mcpServers.rentseek.url, "https://rentseek.ing/mcp");
+});
+
+test("Google Gemini CLI extension and Antigravity manifests follow official transport specs", () => {
+  const geminiExt = readJson(path.join(PKG_DIR, "gemini-extension.json"));
+  assert.equal(geminiExt.name, "rentseek-mcp");
+  // Gemini CLI requires httpUrl for Streamable HTTP (url is reserved for legacy SSE)
+  assert.equal(geminiExt.mcpServers.rentseek.httpUrl, "https://rentseek.ing/mcp");
+  assert.equal(geminiExt.mcpServers.rentseek.url, undefined);
+  assert.ok(
+    existsSync(path.join(PKG_DIR, geminiExt.contextFileName)),
+    "expected Gemini CLI contextFileName to exist"
+  );
+  const apiKeySetting = geminiExt.settings.find(
+    (entry) => entry.envVar === "RENTSEEK_API_KEY"
+  );
+  assert.ok(apiKeySetting);
+  assert.equal(apiKeySetting.sensitive, true);
+
+  const agyMcp = readJson(path.join(PKG_DIR, "mcp_config.json"));
+  assert.equal(agyMcp.mcpServers.rentseek.url, "https://rentseek.ing/mcp");
+});
+
+test("Portable SKILL.md, glama.json, package.json, and ChatGPT submission bundle stay consistent", () => {
+  const skillPath = path.join(PKG_DIR, "skills", "executive-compensation", "SKILL.md");
+  const skillText = readFileSync(skillPath, "utf8");
+  assert.match(
+    skillText,
+    /^---\n[\s\S]*name:\s*executive-compensation\n[\s\S]*description:/
+  );
+
+  const glamaJson = readJson(path.join(PKG_DIR, "glama.json"));
+  assert.equal(validateGlamaManifest(glamaJson), true);
+  // Negative control: duplicate maintainer rejected
+  assert.equal(validateGlamaManifest({ maintainers: ["avivsinai", "avivsinai"] }), false);
+
+  const pkg = readJson(path.join(PKG_DIR, "package.json"));
+  assert.equal(pkg.name, "rentseek-mcp");
+  assert.equal(pkg.mcpName, "ing.rentseek/evidence");
+  assert.equal(pkg.dependencies, undefined);
+  assert.ok(existsSync(path.join(PKG_DIR, pkg.bin["rentseek-mcp"])));
+
+  const openaiBundlePath = path.join(
+    REPO_ROOT,
+    "docs",
+    "submissions",
+    "chatgpt-public-app.json"
+  );
+  if (existsSync(openaiBundlePath)) {
+    const openaiBundle = readJson(openaiBundlePath);
+    assert.equal(openaiBundle.mcp.server_url, "https://rentseek.ing/mcp/public-facts");
+    assert.equal(openaiBundle.mcp.authentication, "none");
+    assert.equal(openaiBundle.mcp.required_scanned_tool_count, 2);
+    const expectedToolNames = openaiBundle.portal_tool_expectations.map(
+      (entry) => entry.name
+    );
+    assert.deepEqual(expectedToolNames, [
+      "get_executive_compensation",
+      "list_available_tickers",
+    ]);
+    for (const forbidden of openaiBundle.mcp.forbidden_scanned_tools) {
+      assert.equal(expectedToolNames.includes(forbidden), false);
+    }
+  }
+});
